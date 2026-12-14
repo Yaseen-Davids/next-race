@@ -4,10 +4,8 @@ import { enUS } from "date-fns/locale";
 import { Calendar, dateFnsLocalizer, ToolbarProps } from "react-big-calendar";
 import { Button } from "@/components/ui/button";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import { useQueryClient } from "@tanstack/react-query";
 import withDragAndDrop from "react-big-calendar/lib/addons/dragAndDrop";
-import { toast } from "sonner";
-import { useEventsApi, useEventsByUser } from "@/lib/api/events";
+import { useCalendarEvents } from "./useCalendarEvents";
 
 const DnDCalendar = withDragAndDrop(Calendar);
 
@@ -47,40 +45,11 @@ export const EventsCalendar: FC<EventsCalendarProps> = ({
   setSelectedDate,
   setSelectedEventId,
 }) => {
-  const queryClient = useQueryClient();
   const [calendarDate, setCalendarDate] = useState<Date>();
 
   const defaultDate = useMemo(() => new Date(), []);
 
-  const { data } = useEventsByUser(
-    format(calendarDate || new Date(), "yyyy-MM-dd")
-  );
-
-  const events = useMemo(
-    () =>
-      (data || []).map((d) => ({
-        id: d.event_id,
-        name: d.race_title,
-        start: new Date(d.event_date),
-        end: new Date(d.event_date),
-        status: d.event_status,
-        type: d.event_type,
-      })),
-    [data]
-  );
-
-  const { mutateAsync: upsertEvent } = useEventsApi.useUpdate();
-
-  const handleDrop = async (eventId: string, newDate: Date) => {
-    await upsertEvent({
-      id: eventId,
-      data: { date: format(newDate, "yyyy-MM-dd") },
-    });
-    queryClient.invalidateQueries({
-      queryKey: ["events"],
-    });
-    toast.success("Event successfully moved!");
-  };
+  const { events, handleDrop } = useCalendarEvents(calendarDate);
 
   return (
     <DnDCalendar
